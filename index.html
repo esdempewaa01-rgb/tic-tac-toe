@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic-Tac-Toe Ultimate Neon AI Pintar</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap');
+body {
+  font-family: 'Orbitron', sans-serif;
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(-45deg, #0ff, #f0f, #0ff, #f0f);
+  background-size: 400% 400%;
+  animation: gradientBG 15s ease infinite;
+  color: #fff;
+}
+@keyframes gradientBG {0% {background-position:0% 50%;}50% {background-position:100% 50%;}100% {background-position:0% 50%;}}
+.container {
+  text-align: center;
+  background: rgba(0,0,0,0.85);
+  padding: 25px;
+  border-radius: 25px;
+  box-shadow: 0 0 30px #0ff, 0 0 60px #f0f;
+  max-width: 480px;
+  width: 100%;
+  position: relative;
+}
+h1 {
+  font-size: 2.5rem;
+  color: #0ff;
+  text-shadow: 0 0 10px #0ff,0 0 20px #f0f;
+  margin-bottom: 10px;
+}
+p {font-size: 1rem; color: #fff; margin-bottom: 20px; text-shadow:0 0 5px #0ff;}
+.board {display:grid; grid-template-columns:repeat(3,120px); grid-gap:15px; justify-content:center; position:relative;}
+.cell {width:120px; height:120px; background:#1a1a2e; border-radius:20px; display:flex; justify-content:center; align-items:center; font-size:80px; cursor:pointer; color:#0ff; transition:0.2s all; box-shadow:0 0 10px #0ff,0 0 20px #f0f; text-shadow:0 0 15px #0ff,0 0 30px #f0f;}
+.cell:hover {transform:scale(1.1); background:#0ff2;}
+button {padding:15px 35px; border:none; border-radius:25px; background:linear-gradient(45deg,#0ff,#f0f,#0ff,#f0f); color:#000; font-weight:bold; cursor:pointer; margin-top:15px; font-size:1.1rem; text-shadow:0 0 5px #000; transition:0.3s all;}
+button:hover {box-shadow:0 0 20px #0ff,0 0 40px #f0f; transform:scale(1.05);}
+#status {margin-top:15px; font-weight:bold; font-size:1.3rem; text-shadow:0 0 10px #0ff,0 0 20px #f0f;}
+footer {margin-top:15px; font-size:14px; color:#94a3b8; text-align:center;}
+footer a {color:#0ff; text-decoration:none; font-weight:bold; text-shadow:0 0 5px #0ff;}
+.win-line {position:absolute; height:6px; background:linear-gradient(90deg,#0ff,#f0f,#0ff); top:0; left:0; transform-origin:center; display:none; z-index:10; border-radius:3px; animation:blink 0.5s ease infinite alternate;}
+@keyframes blink {0%{opacity:1;}100%{opacity:0.3;}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🎮 Tic-Tac-Toe Ultimate Neon AI Pintar</h1>
+<p>Mainkan lawan AI pintar! Neon glowing X & O, garis menang animatif, promo ChatGPT OpenAI! 🌟</p>
+<div class="board" id="board">
+  <div class="cell" data-index="0"></div>
+  <div class="cell" data-index="1"></div>
+  <div class="cell" data-index="2"></div>
+  <div class="cell" data-index="3"></div>
+  <div class="cell" data-index="4"></div>
+  <div class="cell" data-index="5"></div>
+  <div class="cell" data-index="6"></div>
+  <div class="cell" data-index="7"></div>
+  <div class="cell" data-index="8"></div>
+  <div class="win-line" id="win-line"></div>
+</div>
+<button onclick="resetGame()">🔄 Restart Game</button>
+<div id="status">Giliran: X (Kamu)</div>
+<footer>
+Created by Ipat 💻 | Coba <a href="https://openai.com/chatgpt" target="_blank">ChatGPT OpenAI</a> 🤖
+</footer>
+</div>
+
+<script>
+let board = ["","","","","","","","",""];
+let currentPlayer = "X";
+let gameOver = false;
+const cells = document.querySelectorAll(".cell");
+const status = document.getElementById("status");
+const winLine = document.getElementById("win-line");
+const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const lines = [{x:0,y:20,rotate:0},{x:0,y:140,rotate:0},{x:0,y:260,rotate:0},{x:-140,y:0,rotate:90},{x:0,y:0,rotate:90},{x:140,y:0,rotate:90},{x:0,y:0,rotate:45},{x:0,y:0,rotate:-45}];
+
+function aiMove(){
+  if(gameOver) return;
+  // 1. cek menang AI
+  for(const w of wins){
+    const [a,b,c]=w;
+    if([board[a],board[b],board[c]].filter(v=>v==="O").length===2 && [board[a],board[b],board[c]].includes("")){
+      const idx=w[[board[a],board[b],board[c]].indexOf("")];
+      makeMove(idx,"O");
+      return;
+    }
+  }
+  // 2. blokir pemain
+  for(const w of wins){
+    const [a,b,c]=w;
+    if([board[a],board[b],board[c]].filter(v=>v==="X").length===2 && [board[a],board[b],board[c]].includes("")){
+      const idx=w[[board[a],board[b],board[c]].indexOf("")];
+      makeMove(idx,"O");
+      return;
+    }
+  }
+  // 3. pilih acak
+  let empty = board.map((v,i)=>v===""?i:null).filter(v=>v!==null);
+  makeMove(empty[Math.floor(Math.random()*empty.length)],"O");
+}
+
+function makeMove(idx,player){
+  board[idx]=player;
+  cells[idx].textContent=player;
+  checkWinner();
+  if(!gameOver) status.textContent=player==="X"?"Giliran: O (AI)":"Giliran: X (Kamu)";
+}
+
+cells.forEach(cell=>{
+  cell.addEventListener("click",()=>{
+    const idx=cell.dataset.index;
+    if(board[idx]==="" && !gameOver){
+      makeMove(idx,"X");
+      if(!gameOver) setTimeout(aiMove,500);
+    }
+  });
+});
+
+function checkWinner(){
+  for(let i=0;i<wins.length;i++){
+    const [a,b,c]=wins[i];
+    if(board[a] && board[a]===board[b] && board[a]===board[c]){
+      status.textContent=board[a]==="X"?"Kamu Menang! 🏆":"AI Menang! 🤖";
+      gameOver=true;
+      winLine.style.display="block";
+      winLine.style.width="360px";
+      winLine.style.top=lines[i].y+"px";
+      winLine.style.left="50%";
+      winLine.style.transform="translateX(-50%) rotate("+lines[i].rotate+"deg)";
+      return;
+    }
+  }
+  if(!board.includes("")){
+    status.textContent="Seri! 🤝";
+    gameOver=true;
+  }
+}
+
+function resetGame(){
+  board=["","","","","","","","",""];
+  currentPlayer="X";
+  gameOver=false;
+  cells.forEach(cell=>cell.textContent="");
+  status.textContent="Giliran: X (Kamu)";
+  winLine.style.display="none";
+}
+</script>
+</body>
+</html>
